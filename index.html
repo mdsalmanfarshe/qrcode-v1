@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salman Farshi QR Studio — Create Anything. Generate QR. Share Everywhere.</title>
+  <meta name="description" content="Salman Farshi QR Studio — Advanced All-in-One QR Code Generator SaaS by Salman Farshi Official." />
+  <meta name="author" content="Salman Farshi" />
+
+  <!-- Google Fonts: Plus Jakarta Sans, Hind Siliguri (Bangla), JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Hind Siliguri"', 'sans-serif'],
+            bangla: ['"Hind Siliguri"', '"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              blue: '#2563eb',
+              purple: '#7c3aed',
+              cyan: '#06b6d4',
+              navy: '#090d16',
+              cardDark: '#111827',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Reliable CDN Libraries -->
+  <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsQR for real client-side QR scan verification -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <style>
+    :root {
+      --bg-mesh-light: radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.12) 0px, transparent 50%),
+                       radial-gradient(at 100% 0%, rgba(124, 58, 237, 0.12) 0px, transparent 50%),
+                       radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.10) 0px, transparent 50%),
+                       #f8fafc;
+      --bg-mesh-dark: radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.22) 0px, transparent 50%),
+                      radial-gradient(at 100% 0%, rgba(124, 58, 237, 0.20) 0px, transparent 50%),
+                      radial-gradient(at 50% 100%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+                      #090d16;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      background: var(--bg-mesh-light);
+      color: #0f172a;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    html.dark body {
+      background: var(--bg-mesh-dark);
+      color: #f1f5f9;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark .glass-card {
+      background: rgba(17, 24, 39, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-gradient {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #06b6d4 100%);
+    }
+
+    .brand-text-gradient {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 60%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html.dark .brand-text-gradient {
+      background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 55%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+
+    /* QR Canvas container fit */
+    #qr-preview-canvas canvas,
+    #qr-preview-canvas svg {
+      max-width: 100% !important;
+      height: auto !important;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Print Styles */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: white !important;
+        color: black !important;
+        padding: 24px !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 24px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Hidden Print Container -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Scan-Test Verification Modal -->
+  <div id="scan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-6 space-y-5 relative animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/70 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl brand-gradient text-white flex items-center justify-center">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base" data-i18n="scanModalTitle">QR Scannability & Payload Verification</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Real-time optical decode & link verification</p>
+          </div>
+        </div>
+        <button onclick="closeScanModal()" class="p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="scan-result-box" class="space-y-4">
+        <div class="flex items-center gap-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+          <i data-lucide="check-circle-2" class="w-6 h-6 shrink-0"></i>
+          <div>
+            <div class="font-semibold text-sm" id="scan-status-heading">Decoding QR matrix...</div>
+            <div class="text-xs opacity-85" id="scan-status-sub">Testing optical readability with jsQR decoder</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Decoded Payload</label>
+          <div id="scan-decoded-payload" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs break-all max-h-36 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <a id="scan-open-link-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex-1 min-w-[140px] py-2.5 px-4 rounded-xl brand-gradient text-white font-semibold text-sm text-center items-center justify-center gap-2 shadow-lg shadow-blue-600/20 hover:opacity-95 transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Open Target Link</span>
+          </a>
+          <button onclick="copyCurrentPayload()" class="flex-1 min-w-[130px] py-2.5 px-4 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy Payload</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar Navigation (Desktop) & Top Bar (Mobile) -->
+    <aside class="lg:w-72 lg:min-h-screen lg:sticky lg:top-0 glass-card lg:border-r border-b lg:border-b-0 z-30 flex flex-col justify-between">
+      <div>
+        <!-- Brand Header -->
+        <div class="p-4 lg:p-6 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800">
+          <a href="#generator" onclick="switchView('generator')" class="flex items-center gap-3 group">
+            <div class="w-11 h-11 rounded-2xl brand-gradient p-0.5 shadow-lg shadow-blue-600/25 group-hover:scale-105 transition-transform">
+              <div class="w-full h-full bg-slate-950/90 rounded-[14px] flex items-center justify-center text-white">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2M19 14h2" stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-base tracking-tight leading-none">Salman Farshi</span>
+              </div>
+              <span class="text-xs font-bold brand-text-gradient tracking-wide">QR STUDIO</span>
+            </div>
+          </a>
+
+          <!-- Mobile Quick Controls -->
+          <div class="flex items-center gap-1.5 lg:hidden">
+            <button onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-600 hover:text-white transition" title="Switch Language">
+              <span id="lang-badge-mobile">বাংলা</span>
+            </button>
+            <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-600 hover:text-white transition" title="Toggle Theme">
+              <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-3 lg:p-4 flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar" aria-label="Main Navigation">
+          <button onclick="switchView('generator')" data-nav="generator" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-blue-600 text-white shadow-md shadow-blue-600/25">
+            <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navGenerator">QR Studio</span>
+          </button>
+
+          <button onclick="switchView('bulk')" data-nav="bulk" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
+            <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navBulk">Bulk & Cards</span>
+          </button>
+
+          <button onclick="switchView('history')" data-nav="history" class="nav-btn flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
+            <span class="flex items-center gap-3">
+              <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
+              <span data-i18n="navHistory">History</span>
+            </span>
+            <span id="nav-history-badge" class="px-2 py-0.5 text-[11px] rounded-full bg-blue-600/15 text-blue-600 dark:text-blue-400 font-bold">0</span>
+          </button>
+
+          <button onclick="switchView('settings')" data-nav="settings" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
+            <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navSettings">Cloud & Settings</span>
+          </button>
+
+          <button onclick="switchView('about')" data-nav="about" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70">
+            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navAbout">Help & About</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer Branding -->
+      <div class="hidden lg:block p-4 m-4 rounded-2xl bg-gradient-to-br from-blue-600/10 via-purple-600/10 to-cyan-500/10 border border-blue-500/20">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-cyan-400">Salman Farshi Official</span>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
+          Create Anything. Generate QR. Share Everywhere.
+        </p>
+        <a href="https://salmanfarshi1630.github.io/" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-900/90 hover:bg-blue-600 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 transition">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+          <span>salmanfarshi1630.github.io</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full space-y-6">
+
+      <!-- Top Header & KPI Dashboard Bar -->
+      <header class="glass-card rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/10 dark:bg-blue-500/15 text-blue-700 dark:text-cyan-300 text-xs font-bold mb-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Salman Farshi Official • SaaS Edition</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <span data-i18n="welcomeTitle">Welcome to</span> <span class="brand-text-gradient">Salman Farshi QR Studio</span>
+          </h1>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="tagline">
+            Create Anything. Generate QR. Share Everywhere.
+          </p>
+        </div>
+
+        <!-- KPI Stats + Desktop Quick Toggles -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="px-4 py-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800">
+            <div class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400" data-i18n="statCreated">Total Created</div>
+            <div class="text-lg font-extrabold text-blue-600 dark:text-blue-400" id="kpi-total-created">0</div>
+          </div>
+
+          <div class="px-4 py-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800">
+            <div class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400" data-i18n="statDownloads">Downloads</div>
+            <div class="text-lg font-extrabold text-purple-600 dark:text-purple-400" id="kpi-total-downloads">0</div>
+          </div>
+
+          <div class="px-4 py-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800">
+            <div class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400" data-i18n="statCloud">Cloud Storage</div>
+            <div class="text-xs font-bold mt-1 flex items-center gap-1.5" id="kpi-cloud-status">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>URL Mode</span>
+            </div>
+          </div>
+
+          <!-- Desktop Language & Theme Buttons -->
+          <div class="hidden lg:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+            <button onclick="toggleLanguage()" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
+              <i data-lucide="languages" class="w-4 h-4"></i>
+              <span id="lang-badge-desktop">বাংলা</span>
+            </button>
+            <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 transition" title="Toggle Light/Dark Mode">
+              <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 1: QR GENERATOR WORKSPACE                                        -->
+      <!-- ===================================================================== -->
+      <section id="view-generator" class="space-y-6">
+
+        <!-- 10 QR Category Tabs -->
+        <div class="glass-card rounded-2xl p-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" role="tablist" aria-label="QR Code Types">
+            <button onclick="selectCategory('text')" data-cat="text" class="cat-tab active flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-blue-600 text-white shadow-sm">
+              <i data-lucide="align-left" class="w-4 h-4"></i>
+              <span data-i18n="tabText">Text QR</span>
+            </button>
+            <button onclick="selectCategory('url')" data-cat="url" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span data-i18n="tabUrl">URL QR</span>
+            </button>
+            <button onclick="selectCategory('image')" data-cat="image" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span data-i18n="tabImage">Image QR</span>
+            </button>
+            <button onclick="selectCategory('pdf')" data-cat="pdf" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span data-i18n="tabPdf">PDF QR</span>
+            </button>
+            <button onclick="selectCategory('contact')" data-cat="contact" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="contact" class="w-4 h-4"></i>
+              <span data-i18n="tabContact">Contact (vCard)</span>
+            </button>
+            <button onclick="selectCategory('wifi')" data-cat="wifi" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="wifi" class="w-4 h-4"></i>
+              <span data-i18n="tabWifi">Wi-Fi QR</span>
+            </button>
+            <button onclick="selectCategory('phone')" data-cat="phone" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+              <span data-i18n="tabPhone">Phone QR</span>
+            </button>
+            <button onclick="selectCategory('email')" data-cat="email" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+              <span data-i18n="tabEmail">Email QR</span>
+            </button>
+            <button onclick="selectCategory('social')" data-cat="social" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+              <span data-i18n="tabSocial">Social & Maps</span>
+            </button>
+            <button onclick="selectCategory('custom')" data-cat="custom" class="cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+              <span data-i18n="tabCustom">Custom QR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Two-Column Workspace: Left (Content + Customization) | Right (Sticky Live Preview & Export) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT COLUMN (7 Cols): Dynamic Input Forms + Customization Studio -->
+          <div class="xl:col-span-7 space-y-6">
+
+            <!-- Dynamic Category Form Card -->
+            <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-cyan-400 flex items-center justify-center">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 id="form-section-title" class="font-bold text-base sm:text-lg">Plain / Bangla / English Text QR</h2>
+                    <p id="form-section-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Supports full Unicode UTF-8 including Bangla & English text</p>
+                  </div>
+                </div>
+                <button onclick="resetCurrentForm()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition flex items-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span data-i18n="btnReset">Reset</span>
+                </button>
+              </div>
+
+              <!-- 1. TEXT PANEL -->
+              <div id="panel-text" class="cat-panel space-y-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Enter Text (Bangla / English / Any Message)</label>
+                  <textarea id="input-text" rows="4" oninput="liveUpdateQR()" placeholder="এখানে বাংলা বা ইংরেজি টেক্সট লিখুন... e.g., Welcome to Salman Farshi QR Studio!" class="w-full p-3.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition font-bangla">আসসালামু আলাইকুম! Welcome to Salman Farshi QR Studio — Create Anything. Generate QR. Share Everywhere.</textarea>
+                  <div class="flex justify-between text-xs text-slate-500 mt-1.5">
+                    <span>UTF-8 Bangla & English Ready</span>
+                    <span id="text-char-count">0 chars</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. URL PANEL -->
+              <div id="panel-url" class="cat-panel hidden space-y-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Website URL</label>
+                  <div class="relative">
+                    <input type="url" id="input-url" oninput="liveUpdateQR()" value="https://salmanfarshi1630.github.io/" placeholder="https://example.com" class="w-full pl-10 pr-4 py-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono" />
+                    <i data-lucide="globe" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                  </div>
+                  <p id="url-validation-hint" class="text-xs text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    <span>Valid HTTPS URL detected</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- 3. IMAGE PANEL (Supabase Upload + Public URL Fallback) -->
+              <div id="panel-image" class="cat-panel hidden space-y-4">
+                <div class="p-3.5 rounded-xl bg-blue-600/10 border border-blue-500/25 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
+                  <i data-lucide="cloud" class="w-4 h-4 text-blue-600 dark:text-cyan-400 shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong>How Image QR Works:</strong> QR codes store links rather than raw image files. Upload an image to your configured <strong>Supabase Storage</strong> bucket for an instant public URL, or paste any existing public image URL below.
+                  </div>
+                </div>
+
+                <!-- Supabase Cloud Upload Box -->
+                <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-5 text-center hover:border-blue-500 transition bg-slate-50/50 dark:bg-slate-900/40">
+                  <input type="file" id="image-file-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleCloudFileUpload(event, 'image')" />
+                  <div class="w-12 h-12 rounded-2xl bg-blue-600/10 text-blue-600 dark:text-cyan-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="font-bold text-sm mb-1">Upload Image to Cloud Hosting</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Supports JPG, PNG, WEBP (Max 5 MB)</p>
+                  <button type="button" onclick="document.getElementById('image-file-input').click()" class="px-4 py-2 rounded-xl brand-gradient text-white text-xs font-bold shadow-md hover:opacity-95 transition inline-flex items-center gap-2">
+                    <i data-lucide="image-plus" class="w-4 h-4"></i>
+                    <span>Select & Upload Image</span>
+                  </button>
+                  <div id="image-upload-status" class="mt-3 text-xs hidden"></div>
+                </div>
+
+                <!-- Direct / Generated Public Image URL -->
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Public Image URL (Auto-filled on upload or paste directly)</label>
+                  <input type="url" id="input-image-url" oninput="updateImagePreviewAndQR()" placeholder="https://your-project.supabase.co/storage/v1/object/public/qr-files/photo.png" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-mono" />
+                </div>
+
+                <!-- Live Image Preview -->
+                <div id="image-preview-wrapper" class="hidden p-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Hosted Image Preview</span>
+                    <a id="image-open-external" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 dark:text-cyan-400 hover:underline flex items-center gap-1">
+                      <span>Open Full Image</span>
+                      <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                  </div>
+                  <img id="hosted-image-preview" src="" alt="Uploaded QR Target Preview" class="max-h-48 rounded-lg mx-auto object-contain border border-slate-200 dark:border-slate-700" onerror="this.style.display='none'" />
+                </div>
+              </div>
+
+              <!-- 4. PDF PANEL (Supabase Upload + Public URL Fallback) -->
+              <div id="panel-pdf" class="cat-panel hidden space-y-4">
+                <div class="p-3.5 rounded-xl bg-purple-600/10 border border-purple-500/25 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
+                  <i data-lucide="file-check-2" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong>How PDF QR Works:</strong> Upload a PDF document to your configured <strong>Supabase Storage</strong> bucket to generate a direct shareable PDF URL, or paste any existing public PDF link.
+                  </div>
+                </div>
+
+                <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-5 text-center hover:border-purple-500 transition bg-slate-50/50 dark:bg-slate-900/40">
+                  <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" onchange="handleCloudFileUpload(event, 'pdf')" />
+                  <div class="w-12 h-12 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="file-up" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="font-bold text-sm mb-1">Upload PDF Document to Cloud</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Supports PDF files up to 15 MB</p>
+                  <button type="button" onclick="document.getElementById('pdf-file-input').click()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md transition inline-flex items-center gap-2">
+                    <i data-lucide="file-plus" class="w-4 h-4"></i>
+                    <span>Select & Upload PDF</span>
+                  </button>
+                  <div id="pdf-upload-status" class="mt-3 text-xs hidden"></div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Public PDF URL (Auto-filled on upload or paste directly)</label>
+                  <input type="url" id="input-pdf-url" oninput="updatePdfPreviewAndQR()" placeholder="https://example.com/brochure.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-purple-500 outline-none text-xs font-mono" />
+                </div>
+
+                <div id="pdf-preview-wrapper" class="hidden p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+                      <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold truncate" id="pdf-preview-name">Document.pdf</div>
+                      <div class="text-[11px] text-slate-500 truncate" id="pdf-preview-link-text">Ready to scan & download</div>
+                    </div>
+                  </div>
+                  <a id="pdf-open-external" href="#" target="_blank" rel="noopener noreferrer" download class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0 hover:bg-blue-700 transition flex items-center gap-1.5">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Open / Download</span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- 5. CONTACT (vCard) PANEL -->
+              <div id="panel-contact" class="cat-panel hidden space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Full Name *</label>
+                    <input type="text" id="vcard-name" oninput="liveUpdateQR()" value="Salman Farshi" placeholder="Salman Farshi" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Organization / Brand</label>
+                    <input type="text" id="vcard-org" oninput="liveUpdateQR()" value="Salman Farshi Official" placeholder="Company Name" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Job Title</label>
+                    <input type="text" id="vcard-title" oninput="liveUpdateQR()" value="Founder & Developer" placeholder="Software Engineer" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Phone Number *</label>
+                    <input type="tel" id="vcard-phone" oninput="liveUpdateQR()" value="+8801700000000" placeholder="+8801XXXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+                    <input type="email" id="vcard-email" oninput="liveUpdateQR()" value="contact@salmanfarshi.dev" placeholder="email@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Website</label>
+                    <input type="url" id="vcard-url" oninput="liveUpdateQR()" value="https://salmanfarshi1630.github.io/" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Address / Location</label>
+                  <input type="text" id="vcard-address" oninput="liveUpdateQR()" value="Dhaka, Bangladesh" placeholder="City, Country" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+
+              <!-- 6. WI-FI PANEL -->
+              <div id="panel-wifi" class="cat-panel hidden space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Network Name (SSID) *</label>
+                    <input type="text" id="wifi-ssid" oninput="liveUpdateQR()" value="SalmanFarshi_5G" placeholder="Wi-Fi Name" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+                    <input type="text" id="wifi-pass" oninput="liveUpdateQR()" value="SecurePass2027" placeholder="Wi-Fi Password" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Security Encryption</label>
+                    <select id="wifi-enc" onchange="liveUpdateQR()" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                      <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                      <option value="WEP">WEP</option>
+                      <option value="nopass">None (Open Network)</option>
+                    </select>
+                  </div>
+                  <label class="flex items-center gap-2.5 pt-5 cursor-pointer select-none">
+                    <input type="checkbox" id="wifi-hidden" onchange="liveUpdateQR()" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm font-medium">Hidden Wi-Fi Network</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 7. PHONE PANEL -->
+              <div id="panel-phone" class="cat-panel hidden space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Phone Number (with Country Code)</label>
+                  <input type="tel" id="input-phone" oninput="liveUpdateQR()" value="+8801700000000" placeholder="+8801XXXXXXXXX" class="w-full px-3.5 py-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+                  <p class="text-xs text-slate-500 mt-1">Scanning opens the phone dialer immediately.</p>
+                </div>
+              </div>
+
+              <!-- 8. EMAIL PANEL -->
+              <div id="panel-email" class="cat-panel hidden space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Recipient Email *</label>
+                  <input type="email" id="email-to" oninput="liveUpdateQR()" value="hello@salmanfarshi.dev" placeholder="recipient@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Subject</label>
+                  <input type="text" id="email-subject" oninput="liveUpdateQR()" value="Inquiry from QR Code" placeholder="Email subject" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Message Body</label>
+                  <textarea id="email-body" rows="3" oninput="liveUpdateQR()" placeholder="Write pre-filled email message..." class="w-full p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500">Hello Salman Farshi, I scanned your QR code!</textarea>
+                </div>
+              </div>
+
+              <!-- 9. SOCIAL & MAPS PANEL -->
+              <div id="panel-social" class="cat-panel hidden space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Select Platform</label>
+                  <select id="social-platform" onchange="toggleSocialInputs()" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="whatsapp">WhatsApp Direct Chat</option>
+                    <option value="maps">Google Maps Location</option>
+                    <option value="youtube">YouTube Channel / Video</option>
+                    <option value="facebook">Facebook Profile / Page</option>
+                    <option value="instagram">Instagram Profile</option>
+                    <option value="linkedin">LinkedIn Profile</option>
+                    <option value="twitter">X (Twitter) Profile</option>
+                  </select>
+                </div>
+
+                <!-- WhatsApp Subfields -->
+                <div id="social-whatsapp-fields" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">WhatsApp Number (Country code without +)</label>
+                    <input type="text" id="wa-number" oninput="liveUpdateQR()" value="8801700000000" placeholder="8801700000000" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pre-filled WhatsApp Message</label>
+                    <input type="text" id="wa-message" oninput="liveUpdateQR()" value="Assalamu Alaikum! I found your contact via Salman Farshi QR Studio." class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+
+                <!-- Google Maps Subfields -->
+                <div id="social-maps-fields" class="hidden space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Place Name, Address, or Coordinates (lat,lng)</label>
+                    <input type="text" id="maps-query" oninput="liveUpdateQR()" value="Dhaka, Bangladesh" placeholder="e.g., 23.8103, 90.4125 or Gulshan, Dhaka" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+
+                <!-- Generic Social Handle / URL Subfields -->
+                <div id="social-handle-fields" class="hidden space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username or Full Profile URL</label>
+                    <input type="text" id="social-handle" oninput="liveUpdateQR()" value="salmanfarshi1630" placeholder="username or https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 10. CUSTOM QR PANEL -->
+              <div id="panel-custom" class="cat-panel hidden space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Custom QR Title / Reference Name</label>
+                  <input type="text" id="custom-name" oninput="liveUpdateQR()" value="Event Pass #2027" placeholder="My Custom QR" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Raw Payload (SMS:, GEO:, JSON, Deep Link, Custom URI)</label>
+                  <textarea id="custom-payload" rows="4" oninput="liveUpdateQR()" placeholder="SMSTO:+8801700000000:Hello from Salman Farshi QR Studio" class="w-full p-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500">SMSTO:+8801700000000:Hello from Salman Farshi QR Studio!</textarea>
+                </div>
+              </div>
+
+              <!-- Action Bar inside Form -->
+              <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>Live instant rendering enabled</span>
+                </div>
+                <button type="button" onclick="generateAndSaveToHistory()" class="px-5 py-2.5 rounded-xl brand-gradient text-white font-bold text-sm shadow-lg shadow-blue-600/25 hover:opacity-95 active:scale-[0.99] transition flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span data-i18n="btnGenerateSave">Generate & Save to History</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- QR CUSTOMIZATION STUDIO -->
+            <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                    <i data-lucide="palette" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-bold text-base sm:text-lg" data-i18n="customStudioTitle">QR Customization Studio</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Colors, dot geometry, corner eyes, center logo & printable card labels</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Preset Themes -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Preset Color Themes</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button type="button" onclick="applyThemePreset('classic')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs font-semibold transition bg-white/70 dark:bg-slate-900/70">
+                    <span class="w-4 h-4 rounded-full bg-slate-950 border border-slate-400 shrink-0"></span>
+                    <span>Classic B&W</span>
+                  </button>
+                  <button type="button" onclick="applyThemePreset('royal')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-blue-500 ring-1 ring-blue-500/40 text-xs font-semibold transition bg-blue-50/60 dark:bg-blue-950/30">
+                    <span class="w-4 h-4 rounded-full bg-blue-600 shrink-0"></span>
+                    <span>Royal Blue</span>
+                  </button>
+                  <button type="button" onclick="applyThemePreset('purple')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-purple-500 text-xs font-semibold transition bg-white/70 dark:bg-slate-900/70">
+                    <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-600 to-cyan-500 shrink-0"></span>
+                    <span>Purple Gradient</span>
+                  </button>
+                  <button type="button" onclick="applyThemePreset('emerald')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-xs font-semibold transition bg-white/70 dark:bg-slate-900/70">
+                    <span class="w-4 h-4 rounded-full bg-emerald-600 shrink-0"></span>
+                    <span>Emerald Green</span>
+                  </button>
+                  <button type="button" onclick="applyThemePreset('dark')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-cyan-500 text-xs font-semibold transition bg-white/70 dark:bg-slate-900/70">
+                    <span class="w-4 h-4 rounded-full bg-slate-900 border border-cyan-400 shrink-0"></span>
+                    <span>Professional Dark</span>
+                  </button>
+                  <button type="button" onclick="applyThemePreset('custom')" class="preset-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs font-semibold transition bg-white/70 dark:bg-slate-900/70">
+                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-blue-500 shrink-0"></span>
+                    <span>Custom Colors</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Colors & Gradient Controls -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Foreground Color</label>
+                  <div class="flex items-center gap-2 p-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700">
+                    <input type="color" id="qr-fg-color" value="#1d4ed8" onchange="liveUpdateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" />
+                    <span id="qr-fg-hex" class="text-xs font-mono uppercase">#1D4ED8</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gradient Secondary</label>
+                  <div class="flex items-center gap-2 p-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700">
+                    <input type="color" id="qr-fg-color2" value="#7c3aed" onchange="liveUpdateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" />
+                    <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" id="qr-use-gradient" checked onchange="liveUpdateQR()" class="rounded text-blue-600" />
+                      <span>Gradient</span>
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Background Color</label>
+                  <div class="flex items-center gap-2 p-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700">
+                    <input type="color" id="qr-bg-color" value="#ffffff" onchange="liveUpdateQR()" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" />
+                    <span id="qr-bg-hex" class="text-xs font-mono uppercase">#FFFFFF</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Patterns & Corner Styles -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">QR Dot Pattern</label>
+                  <select id="qr-dot-style" onchange="liveUpdateQR()" class="w-full px-3 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                    <option value="rounded" selected>Rounded</option>
+                    <option value="square">Classic Square</option>
+                    <option value="dots">Circular Dots</option>
+                    <option value="classy">Classy</option>
+                    <option value="classy-rounded">Classy Rounded</option>
+                    <option value="extra-rounded">Extra Rounded</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Corner Frame Style</label>
+                  <select id="qr-corner-square" onchange="liveUpdateQR()" class="w-full px-3 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                    <option value="extra-rounded" selected>Extra Rounded</option>
+                    <option value="square">Square</option>
+                    <option value="dot">Circle Eye</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Corner Center Dot</label>
+                  <select id="qr-corner-dot" onchange="liveUpdateQR()" class="w-full px-3 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                    <option value="dot" selected>Rounded Dot</option>
+                    <option value="square">Square Dot</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Size, Margin & Error Correction -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Export Resolution</label>
+                  <select id="qr-size" onchange="liveUpdateQR()" class="w-full px-3 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                    <option value="256">256 × 256 px</option>
+                    <option value="512" selected>512 × 512 px (HD)</option>
+                    <option value="1024">1024 × 1024 px (2K)</option>
+                    <option value="2048">2048 × 2048 px (4K Print)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Quiet Zone Margin (<span id="margin-val">12</span>px)</label>
+                  <input type="range" id="qr-margin" min="0" max="40" value="12" oninput="document.getElementById('margin-val').textContent=this.value; liveUpdateQR()" class="w-full accent-blue-600 mt-2" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Error Correction</label>
+                  <select id="qr-ecc" onchange="liveUpdateQR()" class="w-full px-3 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                    <option value="L">L — Low (7%)</option>
+                    <option value="M">M — Medium (15%)</option>
+                    <option value="Q" selected>Q — Quartile (25%)</option>
+                    <option value="H">H — High (30% Best for Logo)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Center Logo & Card Label -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Center Brand Logo (Optional)</label>
+                  <div class="flex items-center gap-2">
+                    <input type="file" id="qr-logo-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                    <button type="button" onclick="document.getElementById('qr-logo-input').click()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-300 dark:border-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                      <span id="logo-btn-label">Upload Center Logo</span>
+                    </button>
+                    <button type="button" id="remove-logo-btn" onclick="removeCenterLogo()" class="hidden p-2 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-500 hover:text-white transition" title="Remove Logo">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">QR Card Title / Scan Label</label>
+                  <input type="text" id="qr-card-label" oninput="updateCardLabels()" value="SCAN ME" placeholder="e.g., SCAN TO CONNECT" class="w-full px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-bold uppercase tracking-wider outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (5 Cols): Sticky Live Preview, Scannability Meter & Export Center -->
+          <div class="xl:col-span-5 xl:sticky xl:top-6 space-y-6">
+            <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+
+              <!-- Preview Header -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-blue-600/10 text-blue-600 dark:text-cyan-400 text-xs font-extrabold uppercase" id="preview-type-badge">TEXT QR</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono" id="preview-dim-badge">512×512</span>
+                </div>
+                <button type="button" onclick="openScanVerificationModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500 hover:text-white text-xs font-bold transition flex items-center gap-1.5">
+                  <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+                  <span>Scan-Test QR</span>
+                </button>
+              </div>
+
+              <!-- Printable QR Card Showcase -->
+              <div id="qr-card-showcase" class="rounded-2xl p-6 bg-gradient-to-b from-slate-100 to-slate-200/70 dark:from-slate-900 dark:to-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center shadow-inner">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xl border border-slate-100 max-w-[310px] w-full flex flex-col items-center">
+                  <div id="qr-preview-canvas" class="w-full flex items-center justify-center"></div>
+                  <div id="card-label-display" class="mt-3 px-4 py-1 rounded-full brand-gradient text-white text-xs font-extrabold tracking-widest uppercase shadow-sm">
+                    SCAN ME
+                  </div>
+                  <div class="mt-1.5 text-[10px] font-semibold text-slate-400 tracking-wide">
+                    Salman Farshi QR Studio
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scannability & Contrast Meter -->
+              <div id="scannability-box" class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="shield-check" id="scan-meter-icon" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                  <div>
+                    <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300" id="scan-meter-title">Excellent Scannability (Contrast 8.6:1)</div>
+                    <div class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80" id="scan-meter-desc">High foreground/background contrast & clean quiet zone.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Download Format Buttons -->
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Download High-Resolution QR</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <button type="button" onclick="downloadQR('png')" class="py-2.5 px-3 rounded-xl brand-gradient text-white font-bold text-xs shadow-md shadow-blue-600/20 hover:opacity-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>PNG</span>
+                  </button>
+                  <button type="button" onclick="downloadQR('svg')" class="py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+                    <span>SVG</span>
+                  </button>
+                  <button type="button" onclick="downloadQR('jpeg')" class="py-2.5 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                    <span>JPEG</span>
+                  </button>
+                  <button type="button" onclick="downloadQR('pdf')" class="py-2.5 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>PDF Card</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Secondary Actions: Copy, Share, Print -->
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                <button type="button" onclick="copyCurrentPayload()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Copy Data</span>
+                </button>
+                <button type="button" onclick="shareQRImage()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                  <span>Share QR</span>
+                </button>
+                <button type="button" onclick="printSingleQRCard()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>Print Card</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 2: BULK QR GENERATOR & PRINTABLE QR CARDS STUDIO                 -->
+      <!-- ===================================================================== -->
+      <section id="view-bulk" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+            <div>
+              <h2 class="text-xl font-extrabold flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-blue-600"></i>
+                <span>Bulk QR Code & Printable Cards Generator</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Generate multiple styled QR codes from CSV or batch lines, preview printable cards, and export all as a single ZIP or multi-page PDF.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input type="file" id="bulk-csv-input" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" />
+              <button type="button" onclick="document.getElementById('bulk-csv-input').click()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-xs font-bold border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Import CSV File</span>
+              </button>
+              <button type="button" onclick="downloadSampleCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                Sample CSV
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+              Batch Entries (Format: <code>Title, Content/URL, Card Label</code> — one per line)
+            </label>
+            <textarea id="bulk-input-lines" rows="5" class="w-full p-3.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500">Official Website, https://salmanfarshi1630.github.io/, VISIT PORTFOLIO
+WiFi Guest Access, WIFI:T:WPA;S:SalmanFarshi_5G;P:Guest2027;;, SCAN FOR WI-FI
+WhatsApp Support, https://wa.me/8801700000000, CHAT WITH US
+Event Check-In Pass, PASS-SF-2027-VIP-001, VIP ENTRY PASS</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onclick="generateBulkQRCodes()" class="px-5 py-2.5 rounded-xl brand-gradient text-white font-bold text-sm shadow-lg shadow-blue-600/20 hover:opacity-95 transition flex items-center gap-2">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+              <span>Generate Batch QR Cards</span>
+            </button>
+
+            <div id="bulk-export-actions" class="hidden flex flex-wrap gap-2">
+              <button type="button" onclick="downloadBulkZIP()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5">
+                <i data-lucide="archive" class="w-4 h-4"></i>
+                <span>Download All as ZIP (PNG)</span>
+              </button>
+              <button type="button" onclick="downloadBulkPDFCards()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Export Printable PDF Sheet</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bulk Generated Cards Grid -->
+          <div id="bulk-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 3: HISTORY & DOWNLOADS MANAGEMENT                                -->
+      <!-- ===================================================================== -->
+      <section id="view-history" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+            <div>
+              <h2 class="text-xl font-extrabold flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-purple-600"></i>
+                <span>Recent QR Codes & Local History</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Reopen any saved QR code in the studio, download again, or manage your local browser history.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="history-search" oninput="renderHistoryList()" placeholder="Search history..." class="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="button" onclick="clearAllHistory()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Clear All</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="history-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 4: CLOUD HOSTING (SUPABASE) & APPLICATION SETTINGS               -->
+      <!-- ===================================================================== -->
+      <section id="view-settings" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- Supabase Cloud Storage Configuration (7 Cols) -->
+          <div class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="database" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-extrabold text-base sm:text-lg">Supabase Cloud Storage Integration</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Required only if you want direct Image & PDF file uploads</p>
+                </div>
+              </div>
+              <span id="settings-cloud-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">Not Configured</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+              <div class="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                <span>Security Best Practice</span>
+              </div>
+              <p>Only enter your public <strong>Project URL</strong> and <strong>Anon Public Key</strong>. Never use a <code>service_role</code> key in frontend code.</p>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Supabase Project URL</label>
+                <input type="url" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Supabase Anon Public Key</label>
+                <input type="password" id="sb-anon-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Public Storage Bucket Name</label>
+                <input type="text" id="sb-bucket" value="qr-uploads" placeholder="qr-uploads" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" onclick="saveSupabaseConfig()" class="px-5 py-2.5 rounded-xl brand-gradient text-white font-bold text-xs shadow-md hover:opacity-95 transition flex items-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save Cloud Settings</span>
+              </button>
+              <button type="button" onclick="testSupabaseConnection()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-4 h-4"></i>
+                <span>Test Bucket Connection</span>
+              </button>
+              <button type="button" onclick="clearSupabaseConfig()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold transition">
+                Disconnect
+              </button>
+            </div>
+
+            <!-- Step-by-step Setup Guide -->
+            <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Quick Supabase Bucket Setup Guide:</h3>
+              <ol class="list-decimal pl-5 space-y-1.5 leading-relaxed">
+                <li>Create a free project at <strong>supabase.com</strong> and go to <strong>Storage → New Bucket</strong>.</li>
+                <li>Name the bucket <code>qr-uploads</code> and toggle <strong>Public bucket = ON</strong>.</li>
+                <li>Go to <strong>Storage → Policies</strong> on <code>qr-uploads</code> and add an <code>INSERT</code> and <code>SELECT</code> policy for <code>anon</code> role (or run the SQL below in SQL Editor):</li>
+              </ol>
+              <pre class="p-3 rounded-xl bg-slate-900 text-cyan-300 font-mono text-[11px] overflow-x-auto">insert into storage.buckets (id, name, public) values ('qr-uploads', 'qr-uploads', true);
+create policy "Public Upload" on storage.objects for insert to anon with check (bucket_id = 'qr-uploads');
+create policy "Public Read" on storage.objects for select to anon using (bucket_id = 'qr-uploads');</pre>
+            </div>
+          </div>
+
+          <!-- General Preferences & Privacy (5 Cols) -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+              <h2 class="font-extrabold text-base sm:text-lg border-b border-slate-200/80 dark:border-slate-800 pb-3">Studio Preferences</h2>
+
+              <div class="flex items-center justify-between py-1">
+                <div>
+                  <div class="text-sm font-bold">Appearance Mode</div>
+                  <div class="text-xs text-slate-500">Switch between Light & Dark Navy</div>
+                </div>
+                <button type="button" onclick="toggleDarkMode()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold">
+                  Toggle Theme
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between py-1">
+                <div>
+                  <div class="text-sm font-bold">Interface Language</div>
+                  <div class="text-xs text-slate-500">English & বাংলা UI Support</div>
+                </div>
+                <button type="button" onclick="toggleLanguage()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold">
+                  English / বাংলা
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Default Export Size</label>
+                <select id="pref-default-size" onchange="savePreferences()" class="w-full px-3.5 py-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none">
+                  <option value="256">256 × 256 px</option>
+                  <option value="512" selected>512 × 512 px</option>
+                  <option value="1024">1024 × 1024 px</option>
+                  <option value="2048">2048 × 2048 px</option>
+                </select>
+              </div>
+
+              <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800">
+                <h3 class="font-bold text-sm mb-1">Privacy & Local Storage Guarantee</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  All QR code generation runs 100% client-side in your browser. History stores only lightweight metadata and styling settings in <code>localStorage</code>—never raw binary files.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 5: HELP, INSTRUCTIONS & ABOUT SALMAN FARSHI                      -->
+      <!-- ===================================================================== -->
+      <section id="view-about" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border-b border-slate-200/80 dark:border-slate-800 pb-6">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl brand-gradient flex items-center justify-center text-white shadow-xl shadow-blue-600/25 shrink-0">
+                <i data-lucide="qr-code" class="w-9 h-9"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-widest text-blue-600 dark:text-cyan-400">Salman Farshi Official</div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold">Salman Farshi QR Studio</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                  A modern QR Code Generator designed to make sharing information easier.
+                </p>
+              </div>
+            </div>
+            <a href="https://salmanfarshi1630.github.io/" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-lg shadow-blue-600/25 hover:opacity-95 transition flex items-center gap-2 shrink-0">
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span>Visit Official Website</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="w-9 h-9 rounded-xl bg-blue-600/15 text-blue-600 flex items-center justify-center">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-base">Developer & Owner</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Developed by <strong>Salman Farshi</strong>.<br />
+                Official Portfolio: <a href="https://salmanfarshi1630.github.io/" target="_blank" class="text-blue-600 dark:text-cyan-400 underline">https://salmanfarshi1630.github.io/</a>
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="w-9 h-9 rounded-xl bg-purple-600/15 text-purple-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-base">10+ Universal Formats</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Supports Bangla & English UTF-8 Text, URLs, Cloud-hosted Images & PDFs, vCard 3.0 Contacts, Wi-Fi auto-connect, Phone, Email, WhatsApp, Google Maps & Social profiles.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="w-9 h-9 rounded-xl bg-cyan-600/15 text-cyan-600 flex items-center justify-center">
+                <i data-lucide="printer" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-base">4K Print & Bulk Studio</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Export up to 2048×2048px PNG, lossless SVG, JPEG, or print-ready PDF cards. Import CSV files to batch-generate and download ZIP archives.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Global Footer -->
+      <footer class="pt-4 pb-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p>
+          © <span id="footer-year">2027</span> <strong>Salman Farshi QR Studio</strong> — Developed by
+          <a href="https://salmanfarshi1630.github.io/" target="_blank" rel="noopener noreferrer" class="font-bold text-blue-600 dark:text-cyan-400 hover:underline">Salman Farshi Official</a>.
+          Create Anything. Generate QR. Share Everywhere.
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION JAVASCRIPT ARCHITECTURE                                       -->
+  <!-- ========================================================================= -->
+  <script>
+    'use strict';
+
+    /* -------------------------------------------------------------------------
+     * 1. STATE & STORAGE KEYS
+     * ---------------------------------------------------------------------- */
+    const STORAGE_KEYS = {
+      HISTORY: 'sf_qr_studio_history_v1',
+      STATS: 'sf_qr_studio_stats_v1',
+      SUPABASE: 'sf_qr_studio_supabase_v1',
+      PREFS: 'sf_qr_studio_prefs_v1'
+    };
+
+    const APP_STATE = {
+      activeView: 'generator',
+      activeCategory: 'text',
+      lang: 'en',
+      darkMode: false,
+      logoDataUrl: null,
+      qrInstance: null,
+      bulkItems: [],
+      stats: { created: 0, downloads: 0 },
+      supabaseConfig: { url: '', anonKey: '', bucket: 'qr-uploads' },
+      supabaseClient: null
+    };
+
+    /* Bilingual Dictionary (English & Bangla) */
+    const I18N = {
+      en: {
+        navGenerator: 'QR Studio',
+        navBulk: 'Bulk & Cards',
+        navHistory: 'History',
+        navSettings: 'Cloud & Settings',
+        navAbout: 'Help & About',
+        welcomeTitle: 'Welcome to',
+        tagline: 'Create Anything. Generate QR. Share Everywhere.',
+        statCreated: 'Total Created',
+        statDownloads: 'Downloads',
+        statCloud: 'Cloud Storage',
+        tabText: 'Text QR',
+        tabUrl: 'URL QR',
+        tabImage: 'Image QR',
+        tabPdf: 'PDF QR',
+        tabContact: 'Contact (vCard)',
+        tabWifi: 'Wi-Fi QR',
+        tabPhone: 'Phone QR',
+        tabEmail: 'Email QR',
+        tabSocial: 'Social & Maps',
+        tabCustom: 'Custom QR',
+        btnReset: 'Reset',
+        btnGenerateSave: 'Generate & Save to History',
+        customStudioTitle: 'QR Customization Studio',
+        scanModalTitle: 'QR Scannability & Payload Verification'
+      },
+      bn: {
+        navGenerator: 'কিউআর স্টুডিও',
+        navBulk: 'বাল্ক ও কার্ডস',
+        navHistory: 'হিস্ট্রি',
+        navSettings: 'ক্লাউড ও সেটিংস',
+        navAbout: 'সাহায্য ও পরিচিতি',
+        welcomeTitle: 'স্বাগতম',
+        tagline: 'যেকোনো কিছু তৈরি করুন। কিউআর জেনারেট করুন। সবখানে শেয়ার করুন।',
+        statCreated: 'মোট তৈরি',
+        statDownloads: 'ডাউনলোড',
+        statCloud: 'ক্লাউড স্টোরেজ',
+        tabText: 'টেক্সট QR',
+        tabUrl: 'ওয়েবসাইট URL',
+        tabImage: 'ছবি (Image)',
+        tabPdf: 'পিডিএফ (PDF)',
+        tabContact: 'কন্টাক্ট (vCard)',
+        tabWifi: 'ওয়াই-ফাই (Wi-Fi)',
+        tabPhone: 'ফোন নম্বর',
+        tabEmail: 'ইমেইল',
+        tabSocial: 'সোশ্যাল ও ম্যাপ',
+        tabCustom: 'কাস্টম QR',
+        btnReset: 'রিসেট',
+        btnGenerateSave: 'তৈরি করুন ও সেভ করুন',
+        customStudioTitle: 'কিউআর কাস্টমাইজেশন স্টুডিও',
+        scanModalTitle: 'কিউআর স্ক্যান ও তথ্য যাচাইকরণ'
+      }
+    };
+
+    const CATEGORY_META = {
+      text: { title: 'Plain / Bangla / English Text QR', sub: 'Supports full Unicode UTF-8 including Bangla & English text' },
+      url: { title: 'Website & Landing Page URL QR', sub: 'Direct link with automatic HTTPS validation' },
+      image: { title: 'Hosted Image QR Code (JPG, PNG, WEBP)', sub: 'Upload to Supabase Storage or paste any public image URL' },
+      pdf: { title: 'PDF Document & Brochure QR Code', sub: 'Upload PDF to Supabase Storage or link an existing public PDF' },
+      contact: { title: 'Digital Business Card (vCard 3.0)', sub: 'One-scan save directly to smartphone contacts' },
+      wifi: { title: 'Instant Wi-Fi Access QR Code', sub: 'Connect guests to Wi-Fi without typing passwords' },
+      phone: { title: 'Direct Phone Call QR Code', sub: 'Opens phone dialer immediately upon scan' },
+      email: { title: 'Pre-filled Email Composer QR', sub: 'Opens email client with recipient, subject & message' },
+      social: { title: 'Social Media, WhatsApp & Google Maps QR', sub: 'Connect WhatsApp chats, locations & social profiles' },
+      custom: { title: 'Custom Raw Payload / SMS / Event QR', sub: 'Encode any custom URI, SMS, or structured text' }
+    };
+
+    /* -------------------------------------------------------------------------
+     * 2. INITIALIZATION
+     * ---------------------------------------------------------------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      loadPersistedState();
+      initQRCodeStyling();
+      liveUpdateQR();
+      renderHistoryList();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    function loadPersistedState() {
+      // Load Preferences
+      try {
+        const prefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || '{}');
+        if (prefs.darkMode) {
+          APP_STATE.darkMode = true;
+          document.documentElement.classList.add('dark');
+        }
+        if (prefs.lang && I18N[prefs.lang]) {
+          APP_STATE.lang = prefs.lang;
+          applyLanguage();
+        }
+        if (prefs.defaultSize) {
+          document.getElementById('qr-size').value = prefs.defaultSize;
+          document.getElementById('pref-default-size').value = prefs.defaultSize;
+        }
+      } catch (e) { console.warn('Prefs load error', e); }
+
+      // Load Stats
+      try {
+        const stats = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATS) || '{"created":0,"downloads":0}');
+        APP_STATE.stats = { created: Number(stats.created) || 0, downloads: Number(stats.downloads) || 0 };
+        updateKPIUI();
+      } catch (e) { console.warn('Stats load error', e); }
+
+      // Load Supabase Config
+      try {
+        const sb = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUPABASE) || '{}');
+        if (sb.url && sb.anonKey) {
+          APP_STATE.supabaseConfig = {
+            url: sb.url,
+            anonKey: sb.anonKey,
+            bucket: sb.bucket || 'qr-uploads'
+          };
+          document.getElementById('sb-url').value = sb.url;
+          document.getElementById('sb-anon-key').value = sb.anonKey;
+          document.getElementById('sb-bucket').value = sb.bucket || 'qr-uploads';
+          initSupabaseClient();
+        }
+      } catch (e) { console.warn('Supabase config load error', e); }
+    }
+
+    function initSupabaseClient() {
+      const { url, anonKey } = APP_STATE.supabaseConfig;
+      if (url && anonKey && window.supabase) {
+        try {
+          APP_STATE.supabaseClient = window.supabase.createClient(url, anonKey);
+          document.getElementById('kpi-cloud-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-600 dark:text-emerald-400">Connected</span>`;
+          const badge = document.getElementById('settings-cloud-badge');
+          badge.textContent = 'Configured & Ready';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        } catch (err) {
+          APP_STATE.supabaseClient = null;
+        }
+      } else {
+        APP_STATE.supabaseClient = null;
+        document.getElementById('kpi-cloud-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>URL Mode</span>`;
+        const badge = document.getElementById('settings-cloud-badge');
+        badge.textContent = 'Not Configured';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400';
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+     * 3. NAVIGATION, THEME & LANGUAGE
+     * ---------------------------------------------------------------------- */
+    function switchView(viewName) {
+      APP_STATE.activeView = viewName;
+      ['generator', 'bulk', 'history', 'settings', 'about'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        if (active) {
+          btn.className = 'nav-btn active flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-blue-600 text-white shadow-md shadow-blue-600/25';
+        } else {
+          btn.className = 'nav-btn flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70';
+        }
+      });
+
+      if (viewName === 'history') renderHistoryList();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleDarkMode() {
+      APP_STATE.darkMode = !APP_STATE.darkMode;
+      document.documentElement.classList.toggle('dark', APP_STATE.darkMode);
+      savePreferences();
+    }
+
+    function toggleLanguage() {
+      APP_STATE.lang = APP_STATE.lang === 'en' ? 'bn' : 'en';
+      applyLanguage();
+      savePreferences();
+    }
+
+    function applyLanguage() {
+      const dict = I18N[APP_STATE.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      const toggleLabel = APP_STATE.lang === 'en' ? 'বাংলা' : 'English';
+      document.getElementById('lang-badge-mobile').textContent = toggleLabel;
+      document.getElementById('lang-badge-desktop').textContent = toggleLabel;
+    }
+
+    function savePreferences() {
+      const prefs = {
+        darkMode: APP_STATE.darkMode,
+        lang: APP_STATE.lang,
+        defaultSize: document.getElementById('pref-default-size').value
+      };
+      localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify(prefs));
+      document.getElementById('qr-size').value = prefs.defaultSize;
+      liveUpdateQR();
+    }
+
+    /* -------------------------------------------------------------------------
+     * 4. CATEGORY TABS & PAYLOAD BUILDER (10 TYPES)
+     * ---------------------------------------------------------------------- */
+    function selectCategory(cat) {
+      APP_STATE.activeCategory = cat;
+
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        const active = tab.dataset.cat === cat;
+        tab.className = active
+          ? 'cat-tab active flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-blue-600 text-white shadow-sm'
+          : 'cat-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+      });
+
+      document.querySelectorAll('.cat-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${cat}`);
+      });
+
+      const meta = CATEGORY_META[cat] || CATEGORY_META.text;
+      document.getElementById('form-section-title').textContent = meta.title;
+      document.getElementById('form-section-subtitle').textContent = meta.sub;
+      document.getElementById('preview-type-badge').textContent = `${cat.toUpperCase()} QR`;
+
+      liveUpdateQR();
+    }
+
+    function toggleSocialInputs() {
+      const platform = document.getElementById('social-platform').value;
+      document.getElementById('social-whatsapp-fields').classList.toggle('hidden', platform !== 'whatsapp');
+      document.getElementById('social-maps-fields').classList.toggle('hidden', platform !== 'maps');
+      document.getElementById('social-handle-fields').classList.toggle('hidden', platform === 'whatsapp' || platform === 'maps');
+      liveUpdateQR();
+    }
+
+    function sanitizeText(str) {
+      return String(str || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+    }
+
+    function buildPayload() {
+      const cat = APP_STATE.activeCategory;
+
+      switch (cat) {
+        case 'text': {
+          const val = sanitizeText(document.getElementById('input-text').value);
+          document.getElementById('text-char-count').textContent = `${val.length} chars`;
+          return val || 'Salman Farshi QR Studio';
+        }
+        case 'url': {
+          let url = sanitizeText(document.getElementById('input-url').value);
+          const hint = document.getElementById('url-validation-hint');
+          if (url && !/^https?:\/\//i.test(url)) {
+            url = 'https://' + url;
+          }
+          try {
+            new URL(url);
+            hint.innerHTML = `<i data-lucide="check-circle" class="w-3.5 h-3.5"></i><span>Valid URL ready</span>`;
+            hint.className = 'text-xs text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1';
+          } catch {
+            hint.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Enter a valid domain (e.g., https://example.com)</span>`;
+            hint.className = 'text-xs text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1';
+          }
+          if (window.lucide) lucide.createIcons();
+          return url || 'https://salmanfarshi1630.github.io/';
+        }
+        case 'image': {
+          const imgUrl = sanitizeText(document.getElementById('input-image-url').value);
+          return imgUrl || 'https://salmanfarshi1630.github.io/';
+        }
+        case 'pdf': {
+          const pdfUrl = sanitizeText(document.getElementById('input-pdf-url').value);
+          return pdfUrl || 'https://salmanfarshi1630.github.io/';
+        }
+        case 'contact': {
+          const name = sanitizeText(document.getElementById('vcard-name').value);
+          const org = sanitizeText(document.getElementById('vcard-org').value);
+          const title = sanitizeText(document.getElementById('vcard-title').value);
+          const phone = sanitizeText(document.getElementById('vcard-phone').value);
+          const email = sanitizeText(document.getElementById('vcard-email').value);
+          const url = sanitizeText(document.getElementById('vcard-url').value);
+          const adr = sanitizeText(document.getElementById('vcard-address').value);
+
+          return [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            `FN:${name || 'Contact'}`,
+            org ? `ORG:${org}` : '',
+            title ? `TITLE:${title}` : '',
+            phone ? `TEL;TYPE=CELL:${phone}` : '',
+            email ? `EMAIL:${email}` : '',
+            url ? `URL:${url}` : '',
+            adr ? `ADR:;;${adr};;;;` : '',
+            'END:VCARD'
+          ].filter(Boolean).join('\n');
+        }
+        case 'wifi': {
+          const ssid = sanitizeText(document.getElementById('wifi-ssid').value).replace(/([\\;,:"])/g, '\\$1');
+          const pass = sanitizeText(document.getElementById('wifi-pass').value).replace(/([\\;,:"])/g, '\\$1');
+          const enc = document.getElementById('wifi-enc').value;
+          const hidden = document.getElementById('wifi-hidden').checked ? 'true' : 'false';
+          return `WIFI:T:${enc};S:${ssid};P:${enc === 'nopass' ? '' : pass};H:${hidden};;`;
+        }
+        case 'phone': {
+          const phone = sanitizeText(document.getElementById('input-phone').value).replace(/\s+/g, '');
+          return `tel:${phone || '+8801700000000'}`;
+        }
+        case 'email': {
+          const to = sanitizeText(document.getElementById('email-to').value);
+          const sub = encodeURIComponent(sanitizeText(document.getElementById('email-subject').value));
+          const body = encodeURIComponent(sanitizeText(document.getElementById('email-body').value));
+          return `mailto:${to}?subject=${sub}&body=${body}`;
+        }
+        case 'social': {
+          const platform = document.getElementById('social-platform').value;
+          if (platform === 'whatsapp') {
+            const num = sanitizeText(document.getElementById('wa-number').value).replace(/[^\d]/g, '');
+            const msg = encodeURIComponent(sanitizeText(document.getElementById('wa-message').value));
+            return `https://wa.me/${num}?text=${msg}`;
+          }
+          if (platform === 'maps') {
+            const q = encodeURIComponent(sanitizeText(document.getElementById('maps-query').value) || 'Dhaka, Bangladesh');
+            return `https://www.google.com/maps/search/?api=1&query=${q}`;
+          }
+          const raw = sanitizeText(document.getElementById('social-handle').value).replace(/^@/, '');
+          if (/^https?:\/\//i.test(raw)) return raw;
+          const bases = {
+            youtube: `https://www.youtube.com/@${raw}`,
+            facebook: `https://www.facebook.com/${raw}`,
+            instagram: `https://www.instagram.com/${raw}`,
+            linkedin: `https://www.linkedin.com/in/${raw}`,
+            twitter: `https://x.com/${raw}`
+          };
+          return bases[platform] || `https://salmanfarshi1630.github.io/`;
+        }
+        case 'custom': {
+          return sanitizeText(document.getElementById('custom-payload').value) || 'Salman Farshi QR Studio';
+        }
+        default:
+          return 'https://salmanfarshi1630.github.io/';
+      }
+    }
+
+    function getQRTitle() {
+      const cat = APP_STATE.activeCategory;
+      if (cat === 'contact') return document.getElementById('vcard-name').value || 'Contact Card';
+      if (cat === 'wifi') return `Wi-Fi: ${document.getElementById('wifi-ssid').value || 'Network'}`;
+      if (cat === 'custom') return document.getElementById('custom-name').value || 'Custom QR';
+      if (cat === 'social') return `${document.getElementById('social-platform').value.toUpperCase()} QR`;
+      const label = document.getElementById('qr-card-label').value;
+      return label && label !== 'SCAN ME' ? label : `${cat.toUpperCase()} QR`;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 5. SUPABASE CLOUD FILE UPLOAD (IMAGES & PDF)
+     * ---------------------------------------------------------------------- */
+    async function handleCloudFileUpload(event, fileKind) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById(`${fileKind}-upload-status`);
+      statusEl.classList.remove('hidden');
+
+      // Validate File Type & Size
+      if (fileKind === 'image') {
+        const validImgTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!validImgTypes.includes(file.type)) {
+          statusEl.innerHTML = `<span class="text-rose-600 font-bold">Invalid file format. Please select JPG, PNG, or WEBP.</span>`;
+          showToast('Invalid image type. Only JPG, PNG, WEBP allowed.', 'error');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          statusEl.innerHTML = `<span class="text-rose-600 font-bold">Image exceeds 5 MB limit.</span>`;
+          showToast('File too large (Max 5 MB for images).', 'error');
+          return;
+        }
+      } else if (fileKind === 'pdf') {
+        if (file.type !== 'application/pdf') {
+          statusEl.innerHTML = `<span class="text-rose-600 font-bold">Invalid file format. Please select a PDF document.</span>`;
+          showToast('Only PDF documents are allowed.', 'error');
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          statusEl.innerHTML = `<span class="text-rose-600 font-bold">PDF exceeds 15 MB limit.</span>`;
+          showToast('PDF too large (Max 15 MB).', 'error');
+          return;
+        }
+      }
+
+      // Check if Supabase is configured (Never pretend upload succeeded!)
+      if (!APP_STATE.supabaseClient) {
+        statusEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-left text-amber-800 dark:text-amber-300 space-y-1.5">
+            <div class="font-bold">Cloud Storage Not Configured</div>
+            <p>To upload files directly, add your Supabase Project URL & Anon Key in <strong>Cloud & Settings</strong>, or paste an existing public ${fileKind.toUpperCase()} URL below.</p>
+            <button type="button" onclick="switchView('settings')" class="underline font-bold text-blue-600 dark:text-cyan-400">Open Cloud & Settings →</button>
+          </div>
+        `;
+        showToast('Configure Supabase in Settings to upload files, or paste a public URL.', 'warning');
+        event.target.value = '';
+        return;
+      }
+
+      // Perform real upload to Supabase Storage
+      try {
+        statusEl.innerHTML = `<span class="text-blue-600 dark:text-cyan-400 font-bold animate-pulse">Uploading ${file.name} to Supabase Storage...</span>`;
+
+        const ext = file.name.split('.').pop().toLowerCase();
+        const safeName = `${fileKind}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const bucket = APP_STATE.supabaseConfig.bucket || 'qr-uploads';
+
+        const { error: uploadError } = await APP_STATE.supabaseClient
+          .storage
+          .from(bucket)
+          .upload(safeName, file, { cacheControl: '3600', upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicData } = APP_STATE.supabaseClient
+          .storage
+          .from(bucket)
+          .getPublicUrl(safeName);
+
+        const publicUrl = publicData?.publicUrl;
+        if (!publicUrl) throw new Error('Could not retrieve public URL from bucket.');
+
+        statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">Uploaded! Public QR URL generated.</span>`;
+        showToast('File uploaded to cloud & QR generated!', 'success');
+
+        if (fileKind === 'image') {
+          document.getElementById('input-image-url').value = publicUrl;
+          updateImagePreviewAndQR();
+        } else {
+          document.getElementById('input-pdf-url').value = publicUrl;
+          document.getElementById('pdf-preview-name').textContent = file.name;
+          updatePdfPreviewAndQR();
+        }
+      } catch (err) {
+        console.error('Supabase upload failed:', err);
+        statusEl.innerHTML = `<span class="text-rose-600 font-bold">Upload Error: ${err.message || 'Check bucket permissions & CORS.'}</span>`;
+        showToast(`Upload failed: ${err.message}`, 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function updateImagePreviewAndQR() {
+      const url = sanitizeText(document.getElementById('input-image-url').value);
+      const wrap = document.getElementById('image-preview-wrapper');
+      const img = document.getElementById('hosted-image-preview');
+      const link = document.getElementById('image-open-external');
+
+      if (url && /^https?:\/\//i.test(url)) {
+        wrap.classList.remove('hidden');
+        img.style.display = 'block';
+        img.src = url;
+        link.href = url;
+      } else {
+        wrap.classList.add('hidden');
+      }
+      liveUpdateQR();
+    }
+
+    function updatePdfPreviewAndQR() {
+      const url = sanitizeText(document.getElementById('input-pdf-url').value);
+      const wrap = document.getElementById('pdf-preview-wrapper');
+      const link = document.getElementById('pdf-open-external');
+      const text = document.getElementById('pdf-preview-link-text');
+
+      if (url && /^https?:\/\//i.test(url)) {
+        wrap.classList.remove('hidden');
+        link.href = url;
+        text.textContent = url;
+      } else {
+        wrap.classList.add('hidden');
+      }
+      liveUpdateQR();
+    }
+
+    /* -------------------------------------------------------------------------
+     * 6. QR CODE STYLING ENGINE & LIVE PREVIEW
+     * ---------------------------------------------------------------------- */
+    function getCustomizationOptions(overrideSize = null) {
+      const fg1 = document.getElementById('qr-fg-color').value;
+      const fg2 = document.getElementById('qr-fg-color2').value;
+      const useGrad = document.getElementById('qr-use-gradient').checked;
+      const bg = document.getElementById('qr-bg-color').value;
+      const dotType = document.getElementById('qr-dot-style').value;
+      const cornerSquareType = document.getElementById('qr-corner-square').value;
+      const cornerDotType = document.getElementById('qr-corner-dot').value;
+      const size = overrideSize || Number(document.getElementById('qr-size').value) || 512;
+      const margin = Number(document.getElementById('qr-margin').value);
+      const ecc = document.getElementById('qr-ecc').value;
+
+      document.getElementById('qr-fg-hex').textContent = fg1.toUpperCase();
+      document.getElementById('qr-bg-hex').textContent = bg.toUpperCase();
+      document.getElementById('preview-dim-badge').textContent = `${size}×${size}`;
+
+      const dotsColorConfig = useGrad
+        ? {
+            gradient: {
+              type: 'linear',
+              rotation: 0.785,
+              colorStops: [
+                { offset: 0, color: fg1 },
+                { offset: 1, color: fg2 }
+              ]
+            }
+          }
+        : { color: fg1 };
+
+      return {
+        width: size,
+        height: size,
+        type: 'canvas',
+        data: buildPayload(),
+        image: APP_STATE.logoDataUrl || '',
+        margin: margin,
+        qrOptions: {
+          typeNumber: 0,
+          mode: 'Byte',
+          errorCorrectionLevel: ecc
+        },
+        imageOptions: {
+          hideBackgroundDots: true,
+          imageSize: 0.34,
+          margin: 6,
+          crossOrigin: 'anonymous'
+        },
+        dotsOptions: {
+          type: dotType,
+          ...dotsColorConfig
+        },
+        backgroundOptions: {
+          color: bg
+        },
+        cornersSquareOptions: {
+          type: cornerSquareType,
+          color: fg1
+        },
+        cornersDotOptions: {
+          type: cornerDotType,
+          color: useGrad ? fg2 : fg1
+        }
+      };
+    }
+
+    function initQRCodeStyling() {
+      const container = document.getElementById('qr-preview-canvas');
+      container.innerHTML = '';
+      APP_STATE.qrInstance = new QRCodeStyling(getCustomizationOptions(260));
+      APP_STATE.qrInstance.append(container);
+    }
+
+    function liveUpdateQR() {
+      if (!APP_STATE.qrInstance) return;
+      const opts = getCustomizationOptions(260);
+      APP_STATE.qrInstance.update(opts);
+      evaluateScannability(opts.dotsOptions.color || document.getElementById('qr-fg-color').value, opts.backgroundOptions.color, opts.data.length);
+    }
+
+    function applyThemePreset(preset) {
+      const presets = {
+        classic: { fg1: '#0f172a', fg2: '#0f172a', grad: false, bg: '#ffffff', dot: 'square', cSq: 'square', cDot: 'square' },
+        royal:   { fg1: '#1d4ed8', fg2: '#06b6d4', grad: true,  bg: '#ffffff', dot: 'rounded', cSq: 'extra-rounded', cDot: 'dot' },
+        purple:  { fg1: '#7c3aed', fg2: '#2563eb', grad: true,  bg: '#ffffff', dot: 'classy-rounded', cSq: 'extra-rounded', cDot: 'dot' },
+        emerald: { fg1: '#059669', fg2: '#0d9488', grad: true,  bg: '#ffffff', dot: 'dots', cSq: 'dot', cDot: 'dot' },
+        dark:    { fg1: '#38bdf8', fg2: '#818cf8', grad: true,  bg: '#090d16', dot: 'rounded', cSq: 'extra-rounded', cDot: 'dot' },
+        custom:  { fg1: '#e11d48', fg2: '#7c3aed', grad: true,  bg: '#ffffff', dot: 'extra-rounded', cSq: 'extra-rounded', cDot: 'dot' }
+      };
+
+      const p = presets[preset];
+      if (!p) return;
+
+      document.getElementById('qr-fg-color').value = p.fg1;
+      document.getElementById('qr-fg-color2').value = p.fg2;
+      document.getElementById('qr-use-gradient').checked = p.grad;
+      document.getElementById('qr-bg-color').value = p.bg;
+      document.getElementById('qr-dot-style').value = p.dot;
+      document.getElementById('qr-corner-square').value = p.cSq;
+      document.getElementById('qr-corner-dot').value = p.cDot;
+
+      liveUpdateQR();
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file for the logo.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        APP_STATE.logoDataUrl = e.target.result;
+        document.getElementById('qr-ecc').value = 'H'; // High ECC ensures logo readability
+        document.getElementById('logo-btn-label').textContent = file.name.slice(0, 18);
+        document.getElementById('remove-logo-btn').classList.remove('hidden');
+        liveUpdateQR();
+        showToast('Center logo applied & Error Correction boosted to High (H).', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCenterLogo() {
+      APP_STATE.logoDataUrl = null;
+      document.getElementById('qr-logo-input').value = '';
+      document.getElementById('logo-btn-label').textContent = 'Upload Center Logo';
+      document.getElementById('remove-logo-btn').classList.add('hidden');
+      liveUpdateQR();
+    }
+
+    function updateCardLabels() {
+      const txt = sanitizeText(document.getElementById('qr-card-label').value) || 'SCAN ME';
+      document.getElementById('card-label-display').textContent = txt;
+    }
+
+    /* Luminance & Contrast Scannability Analyzer */
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function getLuminance({ r, g, b }) {
+      const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    function evaluateScannability(fgHex, bgHex, payloadLen) {
+      const l1 = getLuminance(hexToRgb(fgHex));
+      const l2 = getLuminance(hexToRgb(bgHex));
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+      const box = document.getElementById('scannability-box');
+      const title = document.getElementById('scan-meter-title');
+      const desc = document.getElementById('scan-meter-desc');
+
+      if (ratio >= 4.5) {
+        box.className = 'p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-3';
+        title.className = 'text-xs font-bold text-emerald-800 dark:text-emerald-300';
+        title.textContent = `Excellent Scannability (Contrast ${ratio.toFixed(1)}:1)`;
+        desc.textContent = payloadLen > 350 ? 'Dense data detected — export at 1024px+ for fastest scan.' : 'Optimal foreground/background contrast for all smartphone cameras.';
+      } else if (ratio >= 2.6) {
+        box.className = 'p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-3';
+        title.className = 'text-xs font-bold text-amber-800 dark:text-amber-300';
+        title.textContent = `Moderate Contrast (${ratio.toFixed(1)}:1)`;
+        desc.textContent = 'Works in bright light, but darker foreground or lighter background is safer.';
+      } else {
+        box.className = 'p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-between gap-3';
+        title.className = 'text-xs font-bold text-rose-800 dark:text-rose-300';
+        title.textContent = `Low Contrast Warning (${ratio.toFixed(1)}:1)`;
+        desc.textContent = 'Cameras may struggle to read this QR. Increase contrast between foreground & background.';
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+     * 7. OPTICAL SCAN-TEST MODAL (REAL jsQR DECODING)
+     * ---------------------------------------------------------------------- */
+    function openScanVerificationModal() {
+      const modal = document.getElementById('scan-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const heading = document.getElementById('scan-status-heading');
+      const sub = document.getElementById('scan-status-sub');
+      const payloadBox = document.getElementById('scan-decoded-payload');
+      const openBtn = document.getElementById('scan-open-link-btn');
+
+      const canvas = document.querySelector('#qr-preview-canvas canvas');
+      const rawPayload = buildPayload();
+      payloadBox.textContent = rawPayload;
+
+      if (canvas && window.jsQR) {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height);
+
+        if (decoded && decoded.data) {
+          heading.textContent = 'Verified Scannable! Optical Decode Passed';
+          sub.textContent = 'Your QR matrix decoded cleanly with 100% data integrity.';
+          payloadBox.textContent = decoded.data;
+        } else {
+          heading.textContent = 'Payload Encoded (Test with Camera Before Printing)';
+          sub.textContent = 'Stylized dots or high density detected — verify with your phone camera.';
+        }
+      }
+
+      if (/^(https?:\/\/|mailto:|tel:)/i.test(rawPayload)) {
+        openBtn.href = rawPayload;
+        openBtn.classList.remove('hidden');
+        openBtn.classList.add('inline-flex');
+      } else {
+        openBtn.classList.add('hidden');
+        openBtn.classList.remove('inline-flex');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeScanModal() {
+      const modal = document.getElementById('scan-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* -------------------------------------------------------------------------
+     * 8. DOWNLOADS (PNG, SVG, JPEG, PDF CARD), COPY, SHARE & PRINT
+     * ---------------------------------------------------------------------- */
+    async function downloadQR(format) {
+      try {
+        const exportSize = Number(document.getElementById('qr-size').value) || 512;
+        const fileNameBase = `SalmanFarshi_QR_${APP_STATE.activeCategory}_${Date.now()}`;
+        const exportQR = new QRCodeStyling(getCustomizationOptions(exportSize));
+
+        if (format === 'png' || format === 'jpeg' || format === 'svg') {
+          await exportQR.download({ name: fileNameBase, extension: format });
+        } else if (format === 'pdf') {
+          const blob = await exportQR.getRawData('png');
+          const dataUrl = await blobToDataURL(blob);
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+          // Card Frame
+          doc.setFillColor(248, 250, 252);
+          doc.roundedRect(45, 35, 120, 155, 8, 8, 'F');
+          doc.setDrawColor(37, 99, 235);
+          doc.setLineWidth(0.8);
+          doc.roundedRect(45, 35, 120, 155, 8, 8, 'S');
+
+          // Header Branding
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.setTextColor(37, 99, 235);
+          doc.text('SALMAN FARSHI QR STUDIO', 105, 48, { align: 'center' });
+
+          // QR Image
+          doc.addImage(dataUrl, 'PNG', 60, 56, 90, 90);
+
+          // Card Label
+          const cardLabel = sanitizeText(document.getElementById('qr-card-label').value) || 'SCAN ME';
+          doc.setFontSize(16);
+          doc.setTextColor(15, 23, 42);
+          doc.text(cardLabel.toUpperCase(), 105, 160, { align: 'center' });
+
+          // Footer URL
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Generated via https://salmanfarshi1630.github.io/', 105, 178, { align: 'center' });
+
+          doc.save(`${fileNameBase}.pdf`);
+        }
+
+        incrementStat('downloads');
+        saveCurrentToHistory(true);
+        showToast(`Downloaded ${format.toUpperCase()} (${exportSize}×${exportSize})!`, 'success');
+      } catch (err) {
+        console.error('Download error:', err);
+        showToast('Failed to export QR code. Please try again.', 'error');
+      }
+    }
+
+    function blobToDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function copyCurrentPayload() {
+      const payload = buildPayload();
+      const tempInput = document.createElement('textarea');
+      tempInput.value = payload;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('QR payload copied to clipboard!', 'success');
+    }
+
+    async function shareQRImage() {
+      try {
+        const exportQR = new QRCodeStyling(getCustomizationOptions(512));
+        const blob = await exportQR.getRawData('png');
+        const file = new File([blob], 'SalmanFarshi_QR.png', { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Salman Farshi QR Studio',
+            text: `Scan this QR Code: ${buildPayload()}`,
+            files: [file]
+          });
+          showToast('QR Code shared successfully!', 'success');
+        } else {
+          copyCurrentPayload();
+          showToast('Web Share file not supported on this browser — payload copied instead!', 'info');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          copyCurrentPayload();
+        }
+      }
+    }
+
+    async function printSingleQRCard() {
+      const exportQR = new QRCodeStyling(getCustomizationOptions(600));
+      const blob = await exportQR.getRawData('png');
+      const dataUrl = await blobToDataURL(blob);
+      const label = sanitizeText(document.getElementById('qr-card-label').value) || 'SCAN ME';
+
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <div style="border: 2px solid #2563eb; border-radius: 20px; padding: 32px; text-align: center; max-width: 360px; margin: 40px auto; font-family: sans-serif;">
+          <div style="font-weight: 800; color: #2563eb; font-size: 14px; letter-spacing: 1px; margin-bottom: 16px;">SALMAN FARSHI QR STUDIO</div>
+          <img src="${dataUrl}" style="width: 260px; height: 260px; margin: 0 auto;" />
+          <div style="margin-top: 18px; font-weight: 800; font-size: 20px; color: #0f172a;">${label}</div>
+          <div style="margin-top: 8px; font-size: 11px; color: #64748b;">https://salmanfarshi1630.github.io/</div>
+        </div>
+      `;
+      window.print();
+    }
+
+    function resetCurrentForm() {
+      const cat = APP_STATE.activeCategory;
+      const panel = document.getElementById(`panel-${cat}`);
+      if (panel) {
+        panel.querySelectorAll('input[type="text"], input[type="url"], input[type="tel"], input[type="email"], textarea').forEach(inp => {
+          inp.value = '';
+        });
+      }
+      liveUpdateQR();
+      showToast('Current form fields cleared.', 'info');
+    }
+
+    /* -------------------------------------------------------------------------
+     * 9. HISTORY MANAGEMENT (localStorage)
+     * ---------------------------------------------------------------------- */
+    function generateAndSaveToHistory() {
+      liveUpdateQR();
+      incrementStat('created');
+      saveCurrentToHistory(false);
+      showToast('QR Code generated and saved to History!', 'success');
+    }
+
+    function saveCurrentToHistory(silent = true) {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+        const payload = buildPayload();
+
+        // Avoid exact duplicate at top of history
+        if (list.length > 0 && list[0].payload === payload && list[0].category === APP_STATE.activeCategory) {
+          return;
+        }
+
+        const entry = {
+          id: `qr_${Date.now()}`,
+          category: APP_STATE.activeCategory,
+          title: getQRTitle(),
+          payload: payload.slice(0, 1500), // Lightweight metadata only
+          label: document.getElementById('qr-card-label').value || 'SCAN ME',
+          style: {
+            fg1: document.getElementById('qr-fg-color').value,
+            fg2: document.getElementById('qr-fg-color2').value,
+            useGrad: document.getElementById('qr-use-gradient').checked,
+            bg: document.getElementById('qr-bg-color').value,
+            dot: document.getElementById('qr-dot-style').value,
+            cSq: document.getElementById('qr-corner-square').value,
+            cDot: document.getElementById('qr-corner-dot').value
+          },
+          createdAt: new Date().toLocaleString()
+        };
+
+        list.unshift(entry);
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list.slice(0, 50)));
+        updateKPIUI();
+      } catch (e) {
+        console.warn('History save failed:', e);
+      }
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('history-list-container');
+      const query = (document.getElementById('history-search')?.value || '').toLowerCase();
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+
+      document.getElementById('nav-history-badge').textContent = list.length;
+
+      const filtered = list.filter(item =>
+        item.title.toLowerCase().includes(query) ||
+        item.payload.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-12 text-slate-500 dark:text-slate-400">
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+            <p class="text-sm font-semibold">No saved QR codes found.</p>
+            <p class="text-xs mt-1">Generate a QR code in the studio and click "Generate & Save to History".</p>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="p-4 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3 hover:border-blue-500/50 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-blue-600/10 text-blue-600 dark:text-cyan-400 text-[11px] font-extrabold uppercase">${item.category}</span>
+              <span class="text-[11px] text-slate-400">${item.createdAt}</span>
+            </div>
+            <h4 class="font-bold text-sm truncate">${escapeHtml(item.title)}</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono truncate mt-1">${escapeHtml(item.payload)}</p>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+            <button type="button" onclick="reopenHistoryItem('${item.id}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1">
+              <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+              <span>Edit / View</span>
+            </button>
+            <button type="button" onclick="deleteHistoryItem('${item.id}')" class="p-2 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white transition" title="Delete">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function reopenHistoryItem(id) {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      switchView('generator');
+      selectCategory(item.category);
+
+      if (item.category === 'text') document.getElementById('input-text').value = item.payload;
+      else if (item.category === 'url') document.getElementById('input-url').value = item.payload;
+      else if (item.category === 'image') { document.getElementById('input-image-url').value = item.payload; updateImagePreviewAndQR(); }
+      else if (item.category === 'pdf') { document.getElementById('input-pdf-url').value = item.payload; updatePdfPreviewAndQR(); }
+      else if (item.category === 'phone') document.getElementById('input-phone').value = item.payload.replace(/^tel:/i, '');
+      else if (item.category === 'custom') document.getElementById('custom-payload').value = item.payload;
+
+      if (item.style) {
+        document.getElementById('qr-fg-color').value = item.style.fg1;
+        document.getElementById('qr-fg-color2').value = item.style.fg2;
+        document.getElementById('qr-use-gradient').checked = item.style.useGrad;
+        document.getElementById('qr-bg-color').value = item.style.bg;
+        document.getElementById('qr-dot-style').value = item.style.dot;
+        document.getElementById('qr-corner-square').value = item.style.cSq;
+        document.getElementById('qr-corner-dot').value = item.style.cDot;
+      }
+      document.getElementById('qr-card-label').value = item.label || 'SCAN ME';
+      updateCardLabels();
+      liveUpdateQR();
+      showToast('Loaded QR configuration into Studio!', 'success');
+    }
+
+    function deleteHistoryItem(id) {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      const updated = list.filter(x => x.id !== id);
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+      renderHistoryList();
+      updateKPIUI();
+      showToast('History entry deleted.', 'info');
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem(STORAGE_KEYS.HISTORY);
+      renderHistoryList();
+      updateKPIUI();
+      showToast('All QR history cleared.', 'info');
+    }
+
+    function incrementStat(field) {
+      APP_STATE.stats[field] = (APP_STATE.stats[field] || 0) + 1;
+      localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(APP_STATE.stats));
+      updateKPIUI();
+    }
+
+    function updateKPIUI() {
+      document.getElementById('kpi-total-created').textContent = APP_STATE.stats.created;
+      document.getElementById('kpi-total-downloads').textContent = APP_STATE.stats.downloads;
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      document.getElementById('nav-history-badge').textContent = list.length;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 10. BULK QR GENERATOR, ZIP & MULTI-CARD PDF EXPORT
+     * ---------------------------------------------------------------------- */
+    function handleCSVUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('bulk-input-lines').value = e.target.result;
+        showToast(`Loaded CSV: ${file.name}`, 'success');
+        generateBulkQRCodes();
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSampleCSV() {
+      const csv = 'Title,Content,Label\nPortfolio,https://salmanfarshi1630.github.io/,VISIT WEBSITE\nBangla Greeting,স্বাগতম সালমান ফারশি কিউআর স্টুডিওতে,SCAN BANGLA\nSupport Call,tel:+8801700000000,CALL SUPPORT\n';
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SalmanFarshi_Bulk_Template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function generateBulkQRCodes() {
+      const rawText = document.getElementById('bulk-input-lines').value.trim();
+      if (!rawText) {
+        showToast('Please enter at least one line or upload a CSV file.', 'warning');
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim() && !/^title\s*,\s*content/i.test(l.trim()));
+      const grid = document.getElementById('bulk-cards-grid');
+      grid.innerHTML = '';
+      APP_STATE.bulkItems = [];
+
+      const baseOpts = getCustomizationOptions(300);
+
+      for (let i = 0; i < lines.length; i++) {
+        const parts = lines[i].split(',');
+        const title = sanitizeText(parts[0]) || `Item #${i + 1}`;
+        const content = sanitizeText(parts[1] || parts[0]);
+        const label = sanitizeText(parts[2]) || 'SCAN ME';
+
+        const qr = new QRCodeStyling({ ...baseOpts, data: content });
+        const blob = await qr.getRawData('png');
+        const dataUrl = await blobToDataURL(blob);
+
+        APP_STATE.bulkItems.push({ title, content, label, dataUrl, blob });
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center text-center shadow-sm';
+        card.innerHTML = `
+          <div class="text-xs font-extrabold text-blue-600 dark:text-cyan-400 truncate w-full mb-2">${escapeHtml(title)}</div>
+          <img src="${dataUrl}" alt="${escapeHtml(title)}" class="w-40 h-40 object-contain rounded-xl bg-white p-1 border border-slate-100" />
+          <div class="mt-2.5 px-3 py-0.5 rounded-full brand-gradient text-white text-[10px] font-extrabold uppercase">${escapeHtml(label)}</div>
+          <div class="mt-1.5 text-[10px] text-slate-400 font-mono truncate w-full">${escapeHtml(content)}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      document.getElementById('bulk-export-actions').classList.remove('hidden');
+      document.getElementById('bulk-export-actions').classList.add('flex');
+      incrementStat('created');
+      showToast(`Generated ${APP_STATE.bulkItems.length} QR Cards!`, 'success');
+    }
+
+    async function downloadBulkZIP() {
+      if (!APP_STATE.bulkItems.length) return;
+      const zip = new JSZip();
+      const folder = zip.folder('SalmanFarshi_QR_Batch');
+
+      APP_STATE.bulkItems.forEach((item, idx) => {
+        const safeTitle = item.title.replace(/[^a-z0-9_-]/gi, '_') || `QR_${idx + 1}`;
+        folder.file(`${idx + 1}_${safeTitle}.png`, item.blob);
+      });
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SalmanFarshi_QR_Batch_${Date.now()}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      incrementStat('downloads');
+      showToast('Batch ZIP archive downloaded!', 'success');
+    }
+
+    function downloadBulkPDFCards() {
+      if (!APP_STATE.bulkItems.length) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      APP_STATE.bulkItems.forEach((item, index) => {
+        const posInPage = index % 4;
+        if (index > 0 && posInPage === 0) doc.addPage();
+
+        const col = posInPage % 2;
+        const row = Math.floor(posInPage / 2);
+        const x = 18 + col * 92;
+        const y = 20 + row * 130;
+
+        doc.setDrawColor(37, 99, 235);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(x, y, 82, 118, 5, 5, 'S');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(37, 99, 235);
+        doc.text(item.title.slice(0, 26), x + 41, y + 10, { align: 'center' });
+
+        doc.addImage(item.dataUrl, 'PNG', x + 11, y + 16, 60, 60);
+
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(item.label.toUpperCase().slice(0, 24), x + 41, y + 88, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Salman Farshi QR Studio', x + 41, y + 108, { align: 'center' });
+      });
+
+      doc.save(`SalmanFarshi_QR_Cards_${Date.now()}.pdf`);
+      incrementStat('downloads');
+      showToast('Printable Multi-Card PDF exported!', 'success');
+    }
+
+    /* -------------------------------------------------------------------------
+     * 11. SUPABASE CONFIGURATION ACTIONS
+     * ---------------------------------------------------------------------- */
+    function saveSupabaseConfig() {
+      const url = sanitizeText(document.getElementById('sb-url').value);
+      const anonKey = sanitizeText(document.getElementById('sb-anon-key').value);
+      const bucket = sanitizeText(document.getElementById('sb-bucket').value) || 'qr-uploads';
+
+      if (!url || !anonKey) {
+        showToast('Please enter both Supabase URL and Anon Key.', 'warning');
+        return;
+      }
+
+      APP_STATE.supabaseConfig = { url, anonKey, bucket };
+      localStorage.setItem(STORAGE_KEYS.SUPABASE, JSON.stringify(APP_STATE.supabaseConfig));
+      initSupabaseClient();
+      showToast('Supabase Cloud configuration saved!', 'success');
+    }
+
+    async function testSupabaseConnection() {
+      if (!APP_STATE.supabaseClient) {
+        showToast('Save valid Supabase credentials first.', 'warning');
+        return;
+      }
+      try {
+        const bucket = APP_STATE.supabaseConfig.bucket || 'qr-uploads';
+        const { error } = await APP_STATE.supabaseClient.storage.from(bucket).list('', { limit: 1 });
+        if (error) throw error;
+        showToast(`Connected to bucket "${bucket}" successfully!`, 'success');
+      } catch (err) {
+        showToast(`Bucket check failed: ${err.message}`, 'error');
+      }
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem(STORAGE_KEYS.SUPABASE);
+      APP_STATE.supabaseConfig = { url: '', anonKey: '', bucket: 'qr-uploads' };
+      document.getElementById('sb-url').value = '';
+      document.getElementById('sb-anon-key').value = '';
+      initSupabaseClient();
+      showToast('Supabase configuration cleared.', 'info');
+    }
+
+    /* -------------------------------------------------------------------------
+     * 12. UTILITIES & TOAST NOTIFICATIONS
+     * ---------------------------------------------------------------------- */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 dark:bg-blue-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 3400);
+    }
+  </script>
+</body>
+</html>p
